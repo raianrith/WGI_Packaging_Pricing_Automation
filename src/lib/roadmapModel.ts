@@ -65,6 +65,8 @@ export type RoadmapCard = {
   variablePaidAdsSpendUsd?: number | null;
   /** Percent-based variable tiers: catalog refId of the package or tier whose sell price drives the calculation */
   variableLinkedTierRefId?: string | null;
+  /** Prefer this unique proposal card key when multiple lines share the same catalog refId (e.g. two Web Pages). */
+  variableLinkedCardKey?: string | null;
   /** Flex Budget: proposal-only sell entered at add time; drives AM/CI 18%/1% hour equivalents */
   isFlexBudget?: boolean;
   /** When set, this card is an add-on nested under the parent solution tier with this `key`. */

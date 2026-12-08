@@ -176,7 +176,7 @@ export function ProposalCatalogPanel({
   const [paidAdsModalTierId, setPaidAdsModalTierId] = useState<string | null>(null);
   const [paidAdsSpendByMonth, setPaidAdsSpendByMonth] = useState<Record<string, string>>({});
   const [linkModalTierId, setLinkModalTierId] = useState<string | null>(null);
-  const [selectedLinkedTierRefId, setSelectedLinkedTierRefId] = useState<string | null>(null);
+  const [selectedLinkedCardKeys, setSelectedLinkedCardKeys] = useState<string[]>([]);
 
   const [dirItemType, setDirItemType] = useState<CatalogDirectoryTypeFilter>(null);
   const [dirPhase, setDirPhase] = useState<PlaybookFilterValue>(null);
@@ -292,7 +292,21 @@ export function ProposalCatalogPanel({
 
   const closeLinkModal = () => {
     setLinkModalTierId(null);
-    setSelectedLinkedTierRefId(null);
+    setSelectedLinkedCardKeys([]);
+  };
+
+  const toggleLinkedCardKey = (cardKey: string) => {
+    setSelectedLinkedCardKeys((prev) =>
+      prev.includes(cardKey) ? prev.filter((k) => k !== cardKey) : [...prev, cardKey]
+    );
+  };
+
+  const selectAllLinkedTargets = () => {
+    setSelectedLinkedCardKeys(variableTierLinkTargets.map((t) => t.cardKey));
+  };
+
+  const clearLinkedTargets = () => {
+    setSelectedLinkedCardKeys([]);
   };
 
   const submitTravelModal = () => {
@@ -354,11 +368,21 @@ export function ProposalCatalogPanel({
   }, [paidAdsPreviewRows]);
 
   const submitLinkModal = () => {
-    if (!linkModalTier || !selectedLinkedTierRefId) return;
+    if (!linkModalTier || selectedLinkedCardKeys.length === 0) return;
+    const linkedTargets = selectedLinkedCardKeys
+      .map((key) => variableTierLinkTargets.find((t) => t.cardKey === key))
+      .filter((t): t is VariableTierLinkTarget => Boolean(t))
+      .map((t) => ({ linkedTierRefId: t.refId, linkedCardKey: t.cardKey }));
+    if (linkedTargets.length === 0) return;
+    const first = linkedTargets[0]!;
     setDatesModalPending({
       kind: "variable",
       tier: linkModalTier,
-      opts: { linkedTierRefId: selectedLinkedTierRefId },
+      opts: {
+        linkedTierRefId: first.linkedTierRefId,
+        linkedCardKey: first.linkedCardKey,
+        linkedTargets,
+      },
     });
     closeLinkModal();
   };
@@ -384,7 +408,9 @@ export function ProposalCatalogPanel({
         return;
       }
       setLinkModalTierId(tierId);
-      setSelectedLinkedTierRefId(variableTierLinkTargets[0]?.refId ?? null);
+      setSelectedLinkedCardKeys(
+        variableTierLinkTargets[0]?.cardKey ? [variableTierLinkTargets[0].cardKey] : []
+      );
     }
   };
 
@@ -436,16 +462,34 @@ export function ProposalCatalogPanel({
         ? "Copy a package that has been used before"
         : "Admin-defined custom bundles";
 
-  const linkModalPreviewUsd =
-    linkModalTier && selectedLinkedTierRefId
-      ? previewVariableTierPriceUsd(linkModalTier.solution_tier_id, {
-          linkedTierRefId: selectedLinkedTierRefId,
-        })
-      : null;
+  const selectedLinkTargets = useMemo(
+    () =>
+      selectedLinkedCardKeys
+        .map((key) => variableTierLinkTargets.find((t) => t.cardKey === key))
+        .filter((t): t is VariableTierLinkTarget => Boolean(t)),
+    [selectedLinkedCardKeys, variableTierLinkTargets]
+  );
 
-  const selectedLinkTarget = selectedLinkedTierRefId
-    ? variableTierLinkTargets.find((t) => t.refId === selectedLinkedTierRefId) ?? null
-    : null;
+  const linkModalPreviewUsd = useMemo(() => {
+    if (!linkModalTier || selectedLinkTargets.length === 0) return null;
+    let sum = 0;
+    let any = false;
+    for (const target of selectedLinkTargets) {
+      const usd = previewVariableTierPriceUsd(linkModalTier.solution_tier_id, {
+        linkedTierRefId: target.refId,
+        linkedCardKey: target.cardKey,
+      });
+      if (usd != null && Number.isFinite(usd)) {
+        sum += usd;
+        any = true;
+      }
+    }
+    return any ? sum : null;
+  }, [linkModalTier, selectedLinkTargets, previewVariableTierPriceUsd]);
+
+  const allLinkedSelected =
+    variableTierLinkTargets.length > 0 &&
+    selectedLinkedCardKeys.length === variableTierLinkTargets.length;
 
   const confirmOfferingDates = (dates: ProposalOfferingDates) => {
     const pending = datesModalPending;
@@ -488,7 +532,11 @@ export function ProposalCatalogPanel({
       const base = pending.clientFacingLabel || pending.tier.solution_tier_name;
       return extra > 0 ? `${base} + ${extra} add-on${extra === 1 ? "" : "s"}` : base;
     }
-    if (pending.kind === "variable") return pending.tier.solution_tier_name;
+    if (pending.kind === "variable") {
+      const n = pending.opts.linkedTargets?.length ?? 0;
+      const name = pending.tier.solution_tier_name.trim() || "Variable tier";
+      return n > 1 ? `${name} × ${n}` : name;
+    }
     if (pending.kind === "package") return pending.pkg.package_name;
     return "Scratch tier";
   }, [datesModalPending]);
@@ -1300,30 +1348,48 @@ export function ProposalCatalogPanel({
                   {linkModalTier.solution_tier_name}
                 </h2>
                 <p className="proposal-travel-modal__subtitle">
-                  Choose which scenario package or solution tier this charge is based on. The formula stays the
-                  same — only the base sell price changes.
+                  Select one or more solutions and packages. Each selection gets its own charge line — same
+                  formula, based on that line’s sell price.
                 </p>
               </div>
             </header>
 
             <div className="proposal-travel-modal__body">
-              <p className="proposal-travel-modal__field-label">Apply to</p>
+              <div className="proposal-travel-modal__apply-head">
+                <p className="proposal-travel-modal__field-label">Apply to</p>
+                {variableTierLinkTargets.length > 0 ? (
+                  <div className="proposal-travel-modal__apply-actions">
+                    <button
+                      type="button"
+                      className="proposal-travel-modal__apply-action"
+                      onClick={allLinkedSelected ? clearLinkedTargets : selectAllLinkedTargets}
+                    >
+                      {allLinkedSelected ? "Clear all" : "Entire proposal"}
+                    </button>
+                  </div>
+                ) : null}
+              </div>
               {variableTierLinkTargets.length === 0 ? (
                 <p className="proposal-travel-modal__empty">
                   Add a solution tier or package to this scenario first.
                 </p>
               ) : (
-                <ul className="proposal-travel-modal__link-list" role="listbox" aria-label="Apply to">
+                <ul
+                  className="proposal-travel-modal__link-list"
+                  role="listbox"
+                  aria-label="Apply to"
+                  aria-multiselectable="true"
+                >
                   {variableTierLinkTargets.map((target) => {
-                    const selected = selectedLinkedTierRefId === target.refId;
+                    const selected = selectedLinkedCardKeys.includes(target.cardKey);
                     return (
-                      <li key={target.refId} role="presentation">
+                      <li key={target.cardKey} role="presentation">
                         <button
                           type="button"
                           role="option"
                           aria-selected={selected}
                           className={`proposal-travel-modal__link-option${selected ? " is-selected" : ""}`}
-                          onClick={() => setSelectedLinkedTierRefId(target.refId)}
+                          onClick={() => toggleLinkedCardKey(target.cardKey)}
                         >
                           <span className="proposal-travel-modal__link-option-main">
                             <span className="proposal-travel-modal__link-option-title">{target.headline}</span>
@@ -1345,20 +1411,29 @@ export function ProposalCatalogPanel({
                 className={`proposal-travel-modal__preview${linkModalPreviewUsd != null ? " proposal-travel-modal__preview--live" : ""}`}
                 role="status"
               >
-                <span className="proposal-travel-modal__preview-label">Estimated sell price</span>
+                <span className="proposal-travel-modal__preview-label">
+                  {selectedLinkTargets.length > 1
+                    ? `Estimated total (${selectedLinkTargets.length} charges)`
+                    : "Estimated sell price"}
+                </span>
                 <strong className="proposal-travel-modal__preview-value">
                   {linkModalPreviewUsd != null ? formatUsd(linkModalPreviewUsd) : "—"}
                 </strong>
-                {linkModalPreviewUsd != null && selectedLinkTarget ? (
+                {linkModalPreviewUsd != null && selectedLinkTargets.length === 1 ? (
                   <span className="proposal-travel-modal__preview-formula">
                     {variableTierRuleSummary(linkModalTier.solution_tier_id).replace(
                       "linked sell",
-                      selectedLinkTarget.priceDisplay
+                      selectedLinkTargets[0]!.priceDisplay
                     )}
+                  </span>
+                ) : linkModalPreviewUsd != null && selectedLinkTargets.length > 1 ? (
+                  <span className="proposal-travel-modal__preview-formula">
+                    One {linkModalTier.solution_tier_name.trim() || "charge"} per selected line ·{" "}
+                    {variableTierRuleSummary(linkModalTier.solution_tier_id)}
                   </span>
                 ) : (
                   <span className="proposal-travel-modal__preview-hint">
-                    Select a package or tier to preview the charge
+                    Select one or more packages or tiers to preview
                   </span>
                 )}
               </div>
@@ -1371,10 +1446,12 @@ export function ProposalCatalogPanel({
               <button
                 type="button"
                 className="roadmap-btn roadmap-btn--primary proposal-travel-modal__submit"
-                disabled={!selectedLinkedTierRefId || linkModalPreviewUsd == null}
+                disabled={selectedLinkedCardKeys.length === 0 || linkModalPreviewUsd == null}
                 onClick={submitLinkModal}
               >
-                Add to scenario
+                {selectedLinkedCardKeys.length > 1
+                  ? `Add ${selectedLinkedCardKeys.length} to scenario`
+                  : "Add to scenario"}
               </button>
             </footer>
           </div>

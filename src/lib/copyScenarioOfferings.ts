@@ -100,5 +100,12 @@ export function copyScenarioOfferings(args: {
     copyOne(c, parentNew);
   }
 
+  for (let i = 0; i < cards.length; i++) {
+    const linked = cards[i]!.variableLinkedCardKey?.trim();
+    if (!linked) continue;
+    const mapped = oldToNewKey.get(linked);
+    if (mapped) cards[i] = { ...cards[i]!, variableLinkedCardKey: mapped };
+  }
+
   return { cards, skippedDuplicates };
 }

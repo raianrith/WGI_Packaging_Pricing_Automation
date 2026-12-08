@@ -26236,6 +26236,43 @@ html[data-theme="dark"] .admin-example-editor__date-input::-webkit-calendar-pick
   background: rgba(255, 255, 255, 0.55);
 }
 
+.proposal-travel-modal__apply-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.45rem;
+}
+
+.proposal-travel-modal__apply-head .proposal-travel-modal__field-label {
+  margin-bottom: 0;
+}
+
+.proposal-travel-modal__apply-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.proposal-travel-modal__apply-action {
+  appearance: none;
+  margin: 0;
+  padding: 0.15rem 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--accent, #ff6700);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.proposal-travel-modal__apply-action:hover {
+  color: var(--suede, #112721);
+}
+
 .proposal-travel-modal__link-list {
   list-style: none;
   margin: 0;

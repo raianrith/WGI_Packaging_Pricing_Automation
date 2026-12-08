@@ -35,6 +35,13 @@ export type AddVariableTierOpts = {
     monthLabel: string;
   }>;
   linkedTierRefId?: string;
+  /** Unique proposal card key when multiple lines share the same catalog refId. */
+  linkedCardKey?: string;
+  /**
+   * When set, add one percent-based variable tier card per target
+   * (e.g. rush charge applied to several lines at once).
+   */
+  linkedTargets?: Array<{ linkedTierRefId: string; linkedCardKey: string }>;
 };
 
 export function isVariableTierRefId(refId: string): boolean {
@@ -138,6 +145,8 @@ export function isVariableTierLinkTarget(card: Pick<RoadmapCard, "kind" | "refId
 }
 
 export type VariableTierLinkTarget = {
+  /** Unique proposal line key — required so duplicate catalog items can be chosen separately. */
+  cardKey: string;
   refId: string;
   headline: string;
   sellUsd: number | null;
@@ -157,6 +166,7 @@ export function variableTierLinkTargetsForScenario(
     if (c.scenarioId !== scenarioId || !isVariableTierLinkTarget(c)) continue;
     const sellUsd = cardPriceUsdForRollup(c, ctx, computeScratchSellPrice);
     out.push({
+      cardKey: c.key,
       refId: c.refId,
       headline: c.headline.trim() || (c.kind === "package" ? "Untitled package" : "Untitled tier"),
       sellUsd: sellUsd != null && Number.isFinite(sellUsd) ? sellUsd : null,
@@ -165,7 +175,49 @@ export function variableTierLinkTargetsForScenario(
       phaseTitle: phaseTitleById.get(c.phaseId) ?? "Phase",
     });
   }
+  // Disambiguate identical headlines (e.g. two "Web Page" lines) so the picker is readable.
+  const headlineCounts = new Map<string, number>();
+  for (const t of out) {
+    const k = `${t.headline.toLowerCase()}|${t.phaseTitle}`;
+    headlineCounts.set(k, (headlineCounts.get(k) ?? 0) + 1);
+  }
+  const headlineIndex = new Map<string, number>();
+  for (const t of out) {
+    const k = `${t.headline.toLowerCase()}|${t.phaseTitle}`;
+    if ((headlineCounts.get(k) ?? 0) <= 1) continue;
+    const n = (headlineIndex.get(k) ?? 0) + 1;
+    headlineIndex.set(k, n);
+    t.headline = `${t.headline} (${n})`;
+  }
   return out.sort((a, b) => a.headline.localeCompare(b.headline, undefined, { sensitivity: "base" }));
+}
+
+function resolveLinkedTargetCard(
+  card: RoadmapCard,
+  cards: RoadmapCard[]
+): RoadmapCard | null {
+  const linkedKey = card.variableLinkedCardKey?.trim();
+  if (linkedKey) {
+    const byKey = cards.find(
+      (c) =>
+        c.key === linkedKey &&
+        c.scenarioId === card.scenarioId &&
+        c.key !== card.key &&
+        isVariableTierLinkTarget(c)
+    );
+    if (byKey) return byKey;
+  }
+  const linkedRefId = card.variableLinkedTierRefId?.trim();
+  if (!linkedRefId) return null;
+  return (
+    cards.find(
+      (c) =>
+        c.scenarioId === card.scenarioId &&
+        c.refId === linkedRefId &&
+        c.key !== card.key &&
+        isVariableTierLinkTarget(c)
+    ) ?? null
+  );
 }
 
 function linkedTierSellUsd(
@@ -174,15 +226,7 @@ function linkedTierSellUsd(
   ctx: CatalogCtxLike | null,
   computeScratchSellPrice: (c: RoadmapCard, ctx: CatalogCtxLike | null) => string
 ): number | null {
-  const linkedRefId = card.variableLinkedTierRefId?.trim();
-  if (!linkedRefId) return null;
-  const linked = cards.find(
-    (c) =>
-      c.scenarioId === card.scenarioId &&
-      c.refId === linkedRefId &&
-      c.key !== card.key &&
-      isVariableTierLinkTarget(c)
-  );
+  const linked = resolveLinkedTargetCard(card, cards);
   if (!linked) return null;
   const p = cardPriceUsdForRollup(linked, ctx, computeScratchSellPrice);
   return p != null && Number.isFinite(p) ? p : null;
@@ -265,11 +309,7 @@ export function variableTierAppliedToLabel(card: RoadmapCard, cards: RoadmapCard
     if (spend == null || !Number.isFinite(spend) || spend <= 0) return null;
     return `${formatUsd(spend)} paid ads spend`;
   }
-  const linkedRefId = card.variableLinkedTierRefId?.trim();
-  if (!linkedRefId) return null;
-  const linked = cards.find(
-    (c) => c.scenarioId === card.scenarioId && c.refId === linkedRefId && isVariableTierLinkTarget(c)
-  );
+  const linked = resolveLinkedTargetCard(card, cards);
   const name = linked?.headline.trim();
   return name || null;
 }

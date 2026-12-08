@@ -419,7 +419,11 @@ function cardForVariableTier(
     return { ...card, variablePaidAdsSpendUsd: opts.paidAdsSpendUsd };
   }
   if (opts?.linkedTierRefId && isPercentVariableTierRefId(t.solution_tier_id)) {
-    return { ...card, variableLinkedTierRefId: opts.linkedTierRefId };
+    return {
+      ...card,
+      variableLinkedTierRefId: opts.linkedTierRefId,
+      variableLinkedCardKey: opts.linkedCardKey?.trim() || null,
+    };
   }
   return card;
 }
@@ -2087,14 +2091,23 @@ export function RoadmapPlanningView() {
       if (isPaidAdsVariableTierRefId(refId)) {
         return computeVariableTierSellUsd(refId, 0, { paidAdsSpendUsd: opts?.paidAdsSpendUsd });
       }
+      const linkedKey = opts?.linkedCardKey?.trim();
       const linkedRefId = opts?.linkedTierRefId;
-      if (!linkedRefId) return null;
-      const linked = cards.find(
-        (c) =>
-          c.scenarioId === targetScenarioId &&
-          c.refId === linkedRefId &&
-          isVariableTierLinkTarget(c)
-      );
+      const linked = linkedKey
+        ? cards.find(
+            (c) =>
+              c.key === linkedKey &&
+              c.scenarioId === targetScenarioId &&
+              isVariableTierLinkTarget(c)
+          )
+        : linkedRefId
+          ? cards.find(
+              (c) =>
+                c.scenarioId === targetScenarioId &&
+                c.refId === linkedRefId &&
+                isVariableTierLinkTarget(c)
+            )
+          : undefined;
       if (!linked) return null;
       const base = cardPriceUsdForRollup(linked, catalogCtx, computeScratchSellPrice);
       if (base == null || !Number.isFinite(base)) return null;
@@ -2784,6 +2797,23 @@ export function RoadmapPlanningView() {
             )
           );
           setCardsSynced((prev) => [...prev, ...monthCards]);
+          return;
+        }
+        if (opts?.linkedTargets?.length) {
+          const linkedCards = opts.linkedTargets.map((link) =>
+            cardForVariableTier(
+              t,
+              ctx,
+              targetScenarioId,
+              targetPhaseId,
+              {
+                linkedTierRefId: link.linkedTierRefId,
+                linkedCardKey: link.linkedCardKey,
+              },
+              dates
+            )
+          );
+          setCardsSynced((prev) => [...prev, ...linkedCards]);
           return;
         }
         addCard(cardForVariableTier(t, ctx, targetScenarioId, targetPhaseId, opts, dates));

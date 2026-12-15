@@ -1,6 +1,6 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { useState, type CSSProperties } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { RoadmapCard, RoadmapLineScope } from "../../lib/roadmapModel";
 import { effectiveHoursStr, effectivePriceStr } from "../../lib/roadmapModel";
 import { normalizeIsoDateInput } from "../../lib/proposalDates";
@@ -69,6 +69,26 @@ export function ProposalOrganizeLineCard({
     id: card.key,
   });
   const [datesOverride, setDatesOverride] = useState<boolean | null>(null);
+  const titleRef = useRef<HTMLTextAreaElement>(null);
+
+  useLayoutEffect(() => {
+    const el = titleRef.current;
+    const parent = el?.parentElement;
+    if (!el || !parent) return;
+    const fit = () => {
+      el.style.height = "auto";
+      el.style.height = `${el.scrollHeight}px`;
+    };
+    fit();
+    let lastWidth = parent.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (parent.clientWidth === lastWidth) return;
+      lastWidth = parent.clientWidth;
+      fit();
+    });
+    observer.observe(parent);
+    return () => observer.disconnect();
+  }, [card.headline]);
 
   const style: CSSProperties = {
     transform: CSS.Transform.toString(transform),
@@ -122,14 +142,20 @@ export function ProposalOrganizeLineCard({
         <span className={`proposal-organize-line__kind proposal-organize-line__kind--${card.addonOfCardKey ? "addon" : card.kind}`}>
           {kindShort(card)}
         </span>
-        <input
-          type="text"
+        <textarea
+          ref={titleRef}
+          rows={1}
           className="proposal-organize-line__title-input"
           value={card.headline}
           placeholder="Untitled"
-          onChange={(e) => onPatch(card.key, { headline: e.target.value })}
+          onChange={(e) =>
+            onPatch(card.key, { headline: e.target.value.replace(/\s*\n\s*/g, " ") })
+          }
           onKeyDown={(e) => {
-            if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+            if (e.key === "Enter") {
+              e.preventDefault();
+              (e.target as HTMLTextAreaElement).blur();
+            }
           }}
         />
         <span className="proposal-organize-line__pencil" aria-hidden>
@@ -171,7 +197,12 @@ export function ProposalOrganizeLineCard({
           className="roadmap-input roadmap-select roadmap-select--sm proposal-organize-line__scenario"
           value={card.scenarioId}
           disabled={Boolean(card.addonOfCardKey)}
-          title={card.addonOfCardKey ? "Add-ons move with their parent solution" : "Move to another scenario"}
+          title={
+            card.addonOfCardKey
+              ? "Add-ons move with their parent solution"
+              : scenarios.find((s) => s.id === card.scenarioId)?.title.trim() ||
+                "Move to another scenario"
+          }
           aria-label="Scenario"
           onChange={(e) => onMoveToScenario(card.key, e.target.value)}
         >

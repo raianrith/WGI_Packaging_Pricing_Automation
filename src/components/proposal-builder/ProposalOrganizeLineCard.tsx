@@ -68,7 +68,7 @@ export function ProposalOrganizeLineCard({
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: card.key,
   });
-  const [datesOpen, setDatesOpen] = useState(false);
+  const [datesOverride, setDatesOverride] = useState<boolean | null>(null);
 
   const style: CSSProperties = {
     transform: CSS.Transform.toString(transform),
@@ -94,7 +94,7 @@ export function ProposalOrganizeLineCard({
     (!cardStart && !cardEnd) ||
     !proposalStart ||
     (cardStart === proposalStart && cardEnd === proposalEnd);
-  const showDates = datesOpen || !usesProposalDates;
+  const showDates = datesOverride ?? !usesProposalDates;
 
   return (
     <li
@@ -187,7 +187,7 @@ export function ProposalOrganizeLineCard({
         <button
           type="button"
           className="proposal-organize-line__action"
-          onClick={() => setDatesOpen((open) => !open)}
+          onClick={() => setDatesOverride((current) => !(current ?? !usesProposalDates))}
         >
           {showDates ? "Hide dates" : "Dates"}
         </button>

@@ -67,6 +67,7 @@ type Props = {
   onRemoveCard: (key: string) => void;
   onReorderPhaseCards: (scenarioId: string, phaseId: string, orderedKeys: string[]) => void;
   onMoveCard?: (key: string, toPhaseId: string, orderedKeys: string[]) => void;
+  onMoveCardToScenario?: (key: string, scenarioId: string) => void;
   onOpenDetails: (c: RoadmapCard) => void;
   onEditStructure: () => void;
   onClearScenarioItems: (scenarioId: string) => void;
@@ -91,6 +92,7 @@ export function ProposalOrganizePanel({
   onRemoveCard,
   onReorderPhaseCards,
   onMoveCard,
+  onMoveCardToScenario,
   onOpenDetails,
   onEditStructure,
   onClearScenarioItems,
@@ -343,7 +345,9 @@ export function ProposalOrganizePanel({
             return (
               <section
                 key={phase.id}
-                className={`proposal-organize-phase${phaseCards.length === 0 ? " proposal-organize-phase--empty" : ""}`}
+                className={`proposal-organize-phase${phaseCards.length === 0 ? " proposal-organize-phase--empty" : ""}${
+                  scenarios.length > 1 ? " proposal-organize-phase--scenarios" : ""
+                }`}
               >
                 <header className="proposal-organize-phase__head">
                   <h3 className="proposal-organize-phase__title">{phase.title.trim() || "Phase"}</h3>
@@ -364,6 +368,7 @@ export function ProposalOrganizePanel({
                       <span>Hours</span>
                       <span>Price</span>
                       <span>Scope</span>
+                      {scenarios.length > 1 ? <span>Scenario</span> : null}
                       <span />
                     </div>
                     <ul className="proposal-organize-phase__list">
@@ -383,6 +388,8 @@ export function ProposalOrganizePanel({
                             onPatch={onPatchCard}
                             onRemove={onRemoveCard}
                             onDetails={onOpenDetails}
+                            scenarios={scenarios.map((s) => ({ id: s.id, title: s.title }))}
+                            onMoveToScenario={onMoveCardToScenario}
                           />
                         ))}
                       </SortableContext>

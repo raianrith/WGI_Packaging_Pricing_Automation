@@ -32885,12 +32885,24 @@ html[data-theme="dark"] .playbook-config__note {
   width: 100%;
 }
 
+.proposal-organize__phases {
+  overflow-x: auto;
+}
+
 .proposal-organize-phase__cols,
 .proposal-organize-line--dense {
   display: grid;
-  grid-template-columns: 1.6rem minmax(8rem, 1.4fr) 4.8rem 6.2rem 7.2rem auto;
+  grid-template-columns: 1.75rem minmax(12rem, 1fr) 5.5rem 6.75rem 8.25rem 11.75rem;
   align-items: center;
-  gap: 0.45rem 0.75rem;
+  column-gap: 0.7rem;
+  row-gap: 0.35rem;
+  min-width: 52rem;
+}
+
+.proposal-organize-phase--scenarios .proposal-organize-phase__cols,
+.proposal-organize-phase--scenarios .proposal-organize-line--dense {
+  grid-template-columns: 1.75rem minmax(12rem, 1fr) 5.5rem 6.75rem 8.25rem 14rem 11.75rem;
+  min-width: 66rem;
 }
 
 .proposal-organize-phase__cols {
@@ -32952,7 +32964,18 @@ html[data-theme="dark"] .playbook-config__note {
 }
 
 .proposal-organize-line--dense .proposal-organize-line__actions {
-  justify-self: end;
+  display: grid;
+  grid-template-columns: 4.6rem 3.4rem 3.6rem;
+  justify-items: start;
+  align-items: center;
+  width: 100%;
+}
+
+.proposal-organize-line--dense .proposal-organize-line__scope,
+.proposal-organize-line--dense .proposal-organize-line__scenario {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .proposal-organize-line--dense .proposal-organize-line__hours {
@@ -33119,9 +33142,6 @@ html[data-theme="dark"] .playbook-config__note {
     grid-template-columns: 1fr;
   }
 
-  .proposal-organize-line--dense {
-    grid-template-columns: 1.6rem minmax(0, 1fr);
-  }
 }
 
 .proposal-ops-scoping {

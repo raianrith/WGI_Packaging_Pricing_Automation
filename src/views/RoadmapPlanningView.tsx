@@ -1843,6 +1843,34 @@ export function RoadmapPlanningView() {
     >
   >;
 
+  const moveCardToScenario = useCallback(
+    (key: string, targetScenarioId: string) => {
+      setCardsSynced((prev) => {
+        const card = prev.find((c) => c.key === key);
+        if (!card || card.scenarioId === targetScenarioId || card.addonOfCardKey) return prev;
+        const targetPhases = sortedPhasesForScenario(phases, targetScenarioId);
+        if (targetPhases.length === 0) return prev;
+        const currentPhase = phases.find((p) => p.id === card.phaseId);
+        const sourcePhases = sortedPhasesForScenario(phases, card.scenarioId);
+        const sourceIndex = sourcePhases.findIndex((p) => p.id === card.phaseId);
+        const byTitle = currentPhase
+          ? targetPhases.find(
+              (p) => p.title.trim().toLowerCase() === currentPhase.title.trim().toLowerCase()
+            )
+          : null;
+        const phaseId = byTitle?.id ?? targetPhases[sourceIndex]?.id ?? targetPhases[0]!.id;
+        const moving = new Set<string>([key]);
+        for (const child of prev) {
+          if (child.addonOfCardKey === key) moving.add(child.key);
+        }
+        return prev.map((c) =>
+          moving.has(c.key) ? { ...c, scenarioId: targetScenarioId, phaseId } : c
+        );
+      });
+    },
+    [phases, setCardsSynced]
+  );
+
   const patchCard = useCallback(
     (key: string, patch: RoadmapCardPatch) => {
       setCardsSynced((prev) =>
@@ -3295,6 +3323,7 @@ export function RoadmapPlanningView() {
                   onRemoveCard={removeCard}
                   onReorderPhaseCards={reorderPhaseCards}
                   onMoveCard={moveCardToPhase}
+                  onMoveCardToScenario={moveCardToScenario}
                   proposalStartDate={proposalStartDate}
                   proposalEndDate={proposalEndDate}
                   onOpenDetails={openDetailsModal}

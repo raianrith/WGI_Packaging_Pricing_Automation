@@ -36,6 +36,8 @@ function kindShort(card: RoadmapCard): string {
   }
 }
 
+type ScenarioChoice = { id: string; title: string };
+
 type Props = {
   card: RoadmapCard;
   scenarioCards: RoadmapCard[];
@@ -46,6 +48,8 @@ type Props = {
   onPatch: (key: string, patch: Partial<RoadmapCard>) => void;
   onRemove: (key: string) => void;
   onDetails: (card: RoadmapCard) => void;
+  scenarios?: ScenarioChoice[];
+  onMoveToScenario?: (key: string, scenarioId: string) => void;
 };
 
 export function ProposalOrganizeLineCard({
@@ -58,6 +62,8 @@ export function ProposalOrganizeLineCard({
   onPatch,
   onRemove,
   onDetails,
+  scenarios = [],
+  onMoveToScenario,
 }: Props) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: card.key,
@@ -148,7 +154,7 @@ export function ProposalOrganizeLineCard({
       </span>
 
       <select
-        className="roadmap-input roadmap-select roadmap-select--sm"
+        className="roadmap-input roadmap-select roadmap-select--sm proposal-organize-line__scope"
         value={card.scope}
         onChange={(e) => onPatch(card.key, { scope: e.target.value as RoadmapLineScope })}
         aria-label="Line scope"
@@ -159,6 +165,23 @@ export function ProposalOrganizeLineCard({
           </option>
         ))}
       </select>
+
+      {scenarios.length > 1 && onMoveToScenario ? (
+        <select
+          className="roadmap-input roadmap-select roadmap-select--sm proposal-organize-line__scenario"
+          value={card.scenarioId}
+          disabled={Boolean(card.addonOfCardKey)}
+          title={card.addonOfCardKey ? "Add-ons move with their parent solution" : "Move to another scenario"}
+          aria-label="Scenario"
+          onChange={(e) => onMoveToScenario(card.key, e.target.value)}
+        >
+          {scenarios.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.title.trim() || "Scenario"}
+            </option>
+          ))}
+        </select>
+      ) : null}
 
       <div className="proposal-organize-line__actions">
         <button

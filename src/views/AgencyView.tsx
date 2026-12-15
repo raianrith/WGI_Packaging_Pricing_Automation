@@ -1037,13 +1037,6 @@ export function AgencyView({ mode, catalogSubview = "directory" }: AgencyViewPro
   const deleteCatalogPackage = useCallback(
     async (packageId: string, packageName: string) => {
       const label = packageName.trim() || packageId;
-      if (
-        !globalThis.confirm(
-          `Delete package “${label}” and all its solution links? This cannot be undone.`
-        )
-      ) {
-        return;
-      }
       const client = getSupabase();
       if (!client || state.status !== "ok") {
         toastError("Unable to delete this package right now.");

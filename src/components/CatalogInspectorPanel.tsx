@@ -52,14 +52,14 @@ export function CatalogInspectorPanel({
   onOpenTemplate,
   onDeletePackage,
 }: Props) {
-  const [menuOpen, setMenuOpen] = useState(false);
   const [tierView, setTierView] = useState<TierViewMode>("list");
   const [focusedTierId, setFocusedTierId] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
-    setMenuOpen(false);
     setTierView("list");
     setFocusedTierId(null);
+    setConfirmDelete(false);
   }, [row?.id]);
 
   const tierLines = useMemo(() => {
@@ -103,34 +103,6 @@ export function CatalogInspectorPanel({
       <header className="catalog-inspector__head">
         <p className="catalog-inspector__type">{row.typeLabel}</p>
         <div className="catalog-inspector__head-actions">
-          {canDelete ? (
-            <div className="catalog-inspector__menu">
-              <button
-                type="button"
-                className="catalog-inspector__menu-btn"
-                aria-haspopup="menu"
-                aria-expanded={menuOpen}
-                onClick={() => setMenuOpen((open) => !open)}
-              >
-                More
-              </button>
-              {menuOpen ? (
-                <div className="catalog-inspector__menu-list" role="menu">
-                  <button
-                    type="button"
-                    className="catalog-inspector__menu-item catalog-inspector__menu-item--danger"
-                    role="menuitem"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      onDeletePackage?.(row.packageId!, row.name);
-                    }}
-                  >
-                    Delete
-                  </button>
-                </div>
-              ) : null}
-            </div>
-          ) : null}
           <button type="button" className="catalog-inspector__close" onClick={onClose} aria-label="Close details">
             ×
           </button>
@@ -320,6 +292,15 @@ export function CatalogInspectorPanel({
             <button type="button" className="catalog-inspector__btn" onClick={() => onEditPackage(row.packageId!)}>
               Edit in builder
             </button>
+            {canDelete ? (
+              <button
+                type="button"
+                className="catalog-inspector__btn catalog-inspector__btn--danger"
+                onClick={() => setConfirmDelete(true)}
+              >
+                Delete package
+              </button>
+            ) : null}
           </>
         ) : null}
         {row.packageBuilderTypeId ? (
@@ -340,6 +321,49 @@ export function CatalogInspectorPanel({
           </EntityLink>
         ) : null}
       </div>
+
+      {confirmDelete && row.packageId && onDeletePackage ? (
+        <div
+          className="catalog-inspector__confirm-backdrop"
+          role="presentation"
+          onClick={() => setConfirmDelete(false)}
+        >
+          <div
+            className="catalog-inspector__confirm"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="catalog-delete-package-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 id="catalog-delete-package-title" className="catalog-inspector__confirm-title">
+              Delete package?
+            </h3>
+            <p className="catalog-inspector__confirm-copy">
+              “{row.name}” will be removed from the catalog, Package Builder, and anywhere else this
+              package is listed. This cannot be undone.
+            </p>
+            <div className="catalog-inspector__confirm-actions">
+              <button
+                type="button"
+                className="catalog-inspector__confirm-btn"
+                onClick={() => setConfirmDelete(false)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="catalog-inspector__confirm-btn catalog-inspector__confirm-btn--danger"
+                onClick={() => {
+                  setConfirmDelete(false);
+                  onDeletePackage(row.packageId!, row.name);
+                }}
+              >
+                Delete package
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </aside>
   );
 }

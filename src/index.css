@@ -16330,6 +16330,76 @@ html[data-theme="dark"] a.app-top-bar__brand:focus-visible {
   cursor: not-allowed;
 }
 
+.catalog-inspector__confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background: rgba(17, 39, 33, 0.42);
+}
+
+.catalog-inspector__confirm {
+  width: min(26rem, 100%);
+  padding: 1.15rem 1.2rem 1rem;
+  border-radius: 14px;
+  background: #fffdf9;
+  border: 1px solid rgba(17, 39, 33, 0.1);
+  box-shadow: 0 18px 48px rgba(17, 39, 33, 0.18);
+}
+
+.catalog-inspector__confirm-title {
+  margin: 0 0 0.45rem;
+  font-size: 1.05rem;
+  font-weight: 750;
+  color: var(--suede);
+}
+
+.catalog-inspector__confirm-copy {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.catalog-inspector__confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.55rem;
+  margin-top: 1rem;
+}
+
+.catalog-inspector__confirm-btn {
+  appearance: none;
+  margin: 0;
+  padding: 0.45rem 0.8rem;
+  border-radius: 8px;
+  border: 1px solid rgba(17, 39, 33, 0.16);
+  background: transparent;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 650;
+  color: var(--suede);
+  cursor: pointer;
+}
+
+.catalog-inspector__confirm-btn--danger {
+  border-color: transparent;
+  background: #9b2c2c;
+  color: #fff;
+}
+
+.catalog-inspector__confirm-btn--danger:hover {
+  filter: brightness(1.05);
+}
+
+html[data-theme="dark"] .catalog-inspector__confirm {
+  background: #173028;
+  border-color: rgba(220, 232, 227, 0.12);
+}
+
 .entity-link {
   color: inherit;
   text-decoration: none;
